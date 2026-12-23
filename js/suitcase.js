@@ -107,49 +107,51 @@ function buildBankersLamp(brassMat) {
   arm.castShadow = true;
   lamp.add(arm);
 
-  // Classic Iconic Cased-Emerald-Green Glass Shade (Glowing Warmly from Inside!)
+  // Classic Iconic Cased-Emerald-Green Glass Shade (Closed curved dome on TOP — ZERO exposed white dot from above!)
   const shadeGroup = new THREE.Group();
-  shadeGroup.position.set(0.52, 1.78, 0.42);
-  shadeGroup.rotation.set(0.25, -0.58, -0.22);
+  shadeGroup.position.set(0.52, 1.76, 0.42);
+  shadeGroup.rotation.set(0.18, -0.52, -0.14);
   lamp.add(shadeGroup);
 
   const emeraldGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0d7a4a,
-    emissive: 0x0a6e3e,
-    emissiveIntensity: 0.72,
+    color: 0x0b7344,
+    emissive: 0x095c34,
+    emissiveIntensity: 0.65,
     roughness: 0.14,
     metalness: 0.08,
     clearcoat: 1.0,
     side: THREE.DoubleSide,
   });
-  const shade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.36, 0.92, 18, 1, false, 0, Math.PI * 1.15),
-    emeraldGlassMat
-  );
+  // Half-cylinder arched hood curved smoothly over the TOP (+Y) shielding the bulb completely!
+  const shadeGeo = new THREE.CylinderGeometry(0.34, 0.36, 0.94, 20, 1, false, -Math.PI * 0.5, Math.PI);
+  const shade = new THREE.Mesh(shadeGeo, emeraldGlassMat);
   shade.rotation.z = Math.PI / 2;
-  shade.rotation.x = -Math.PI * 0.58;
+  shade.castShadow = true;
   shadeGroup.add(shade);
 
-  // Brass end caps on lamp shade + warm incandescent tungsten bulb tucked neatly underneath emerald glass!
-  [-0.46, 0.46].forEach((x) => {
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 10), brassMat);
+  // Brass saddle trim bars & ornate brass end caps along the emerald shade!
+  [-0.47, 0.47].forEach((x) => {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.36, 0.04, 18, 1, false, -Math.PI * 0.5, Math.PI), brassMat);
     cap.rotation.z = Math.PI / 2;
-    cap.position.set(x, 0.04, 0);
+    cap.position.x = x;
     shadeGroup.add(cap);
-  });
-  const bulb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 12, 10),
-    new THREE.MeshBasicMaterial({ color: 0xfff0c2 })
-  );
-  bulb.position.set(0, -0.14, 0.02);
-  shadeGroup.add(bulb);
 
-  // Little brass pull-chain dangling below shade!
-  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.36, 6), brassMat);
-  chain.position.set(0.18, -0.26, 0.02);
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), brassMat);
+    nut.position.set(x > 0 ? x + 0.03 : x - 0.03, 0.06, 0);
+    shadeGroup.add(nut);
+  });
+
+  // Subtle brass ridge spine along top of shade
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.035, 0.055), brassMat);
+  spine.position.set(0, 0.345, 0);
+  shadeGroup.add(spine);
+
+  // Little brass pull-chain hanging gracefully below shade
+  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 6), brassMat);
+  chain.position.set(0.20, -0.18, 0.04);
   shadeGroup.add(chain);
   const acorn = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), brassMat);
-  acorn.position.set(0.18, -0.45, 0.02);
+  acorn.position.set(0.20, -0.36, 0.04);
   shadeGroup.add(acorn);
 
   return lamp;
@@ -393,11 +395,12 @@ export class SpySuitcaseScene {
     // 3. Build The Hero 1960s Spy Briefcase Bomb & All Physical Mechanisms!
     this._buildBriefcaseBomb();
 
-    // 4. Grounded Forged-Steel Spy Wire-Cutters resting beside the Briefcase
+    // 4. Grounded Forged-Steel Spy Wire-Cutters VISIBLY resting on the emerald desk blotter right in front-right of briefcase!
     this.cutters = buildSpyWireCutters(this.brassMat);
-    this.cuttersRestPos = new THREE.Vector3(2.15, 0.12, 0.72);
+    this.cuttersRestPos = new THREE.Vector3(1.18, 0.08, 2.52);
     this.cutters.position.copy(this.cuttersRestPos);
-    this.cutters.rotation.set(0, 0.35, 0);
+    this.cutters.rotation.set(0, 0.62, 0);
+    this.cutters.scale.setScalar(0.86);
     this.scene.add(this.cutters);
 
     // 5. Diegetic Inlaid Brass Timing Ring (contracts onto the EXACT active switch / wire / valve!)
@@ -708,17 +711,19 @@ export class SpySuitcaseScene {
     this.masterWire = this._createCuttableWire(-0.92, 0.92, 0.36, 0.24, t.wires.master, 0.044);
     this.coreLiftGroup.add(this.masterWire.group);
 
-    // Layer 1 Outer Twin Sliding Brushed-Brass Wing Armor Doors (slide smoothly LEFT & RIGHT — NEVER block the Flip-Clock!)
-    // At Layer 2 -> Doors slide WIDE OPEN exposing all 3 spinning toothed brass clockwork gears immediately!
+    // Layer 1 Outer Twin Sliding Brushed-Brass Wing Armor Doors with Engraved "MK-IV · 1964" Serial Plaque!
     this.blastShieldL = new THREE.Group();
     this.blastShieldL.position.set(-0.59, 0.24, 0);
     this.coreGroup.add(this.blastShieldL);
     const plateL = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.07, 0.96), this.brassMat);
     plateL.castShadow = true;
     this.blastShieldL.add(plateL);
-    const gripL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 0.44), this.gunmetalMat);
-    gripL.position.set(0.46, 0.05, 0);
-    this.blastShieldL.add(gripL);
+    // Corner brass bolts on Left Wing Door
+    [[-0.48, -0.38], [-0.48, 0.38], [0.44, -0.38], [0.44, 0.38]].forEach(([bx, bz]) => {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.04, 6), this.gunmetalMat);
+      bolt.position.set(bx, 0.045, bz);
+      this.blastShieldL.add(bolt);
+    });
 
     this.blastShieldR = new THREE.Group();
     this.blastShieldR.position.set(0.59, 0.24, 0);
@@ -726,11 +731,27 @@ export class SpySuitcaseScene {
     const plateR = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.07, 0.96), this.brassMat);
     plateR.castShadow = true;
     this.blastShieldR.add(plateR);
-    const gripR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 0.44), this.gunmetalMat);
-    gripR.position.set(-0.46, 0.05, 0);
-    this.blastShieldR.add(gripR);
+    [[-0.44, -0.38], [-0.44, 0.38], [0.48, -0.38], [0.48, 0.38]].forEach(([bx, bz]) => {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.04, 6), this.gunmetalMat);
+      bolt.position.set(bx, 0.045, bz);
+      this.blastShieldR.add(bolt);
+    });
 
-    // Dummy hatchPivot reference kept cleanly zeroed for compatibility
+    // Engraved Brass "MK-IV · 1964" Caution Plaque spanning cleanly over the closed door seam!
+    this.serialPlaque = new THREE.Mesh(
+      new THREE.BoxGeometry(1.36, 0.03, 0.44),
+      new THREE.MeshStandardMaterial({ map: t.serialPlate, metalness: 0.65, roughness: 0.28 })
+    );
+    this.serialPlaque.position.set(0, 0.285, 0);
+    this.coreGroup.add(this.serialPlaque);
+
+    // Recessed Brass Piano-Hinge & Twin Scissor-Stays supporting the open suitcase lid!
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, W - 0.36, 10), this.brassMat);
+    hinge.rotation.z = Math.PI / 2;
+    hinge.position.set(0, H + 0.03, -D * 0.5 + 0.04);
+    this.briefcase.add(hinge);
+
+    // Dummy hatchPivot reference kept cleanly zeroed
     this.hatchPivot = new THREE.Group();
     this.coreGroup.add(this.hatchPivot);
 
@@ -835,7 +856,7 @@ export class SpySuitcaseScene {
     this.steamPlume.rotation.x = Math.PI;
     this.gaugeGroup.add(this.steamPlume);
 
-    // ---- ZONE 4: 4 HEAVY CRIMSON BAKELITE TOGGLE SWITCHES (FRONT ROW, `z = +1.56`) ----
+    // ---- ZONE 4: 4 SWISS-HOROLOGY BEVELED BRASS & CRIMSON BAKELITE TOGGLE SWITCHES (`z = +1.56`) ----
     this.switches = [];
     const switchXs = [-1.05, -0.35, 0.35, 1.05];
     switchXs.forEach((sx) => {
@@ -843,40 +864,58 @@ export class SpySuitcaseScene {
       swGroup.position.set(sx, H + 0.06, 1.56);
       this.briefcase.add(swGroup);
 
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.42), this.brassMat);
+      // Stepped beveled dark-gunmetal base + inset brushed-brass faceplate with 4 corner screws!
+      const baseBezel = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.055, 0.46), this.gunmetalMat);
+      swGroup.add(baseBezel);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.032, 0.38), this.brassMat);
+      plate.position.y = 0.034;
       swGroup.add(plate);
+      [[-0.17, -0.14], [0.17, -0.14], [-0.17, 0.14], [0.17, 0.14]].forEach(([rx, rz]) => {
+        const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 6), this.gunmetalMat);
+        screw.position.set(rx, 0.052, rz);
+        swGroup.add(screw);
+      });
 
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.08, 12), this.gunmetalMat);
-      collar.position.y = 0.05;
+      // Hexagonal machined brass lock-nut collar
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.065, 6), this.gunmetalMat);
+      collar.position.y = 0.068;
       swGroup.add(collar);
+      const bushing = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.056, 0.05, 12), this.brassMat);
+      bushing.position.y = 0.095;
+      swGroup.add(bushing);
 
-      // Pivoting Sculpted Crimson Bakelite Toggle Bat Handle!
+      // Pivoting Sculpted Chrome-Brass & Crimson Bakelite Toggle Bat Handle!
       const leverPivot = new THREE.Group();
-      leverPivot.position.y = 0.07;
+      leverPivot.position.y = 0.085;
       leverPivot.rotation.x = -0.58; // Armed UP
       swGroup.add(leverPivot);
 
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.022, 0.24, 10), this.brassMat);
-      shaft.position.y = 0.12;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.020, 0.22, 10), this.brassMat);
+      shaft.position.y = 0.11;
       leverPivot.add(shaft);
 
       const knob = new THREE.Mesh(
-        new THREE.SphereGeometry(0.068, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0xc21928, roughness: 0.22, metalness: 0.12 })
+        new THREE.SphereGeometry(0.066, 14, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0xc21928, roughness: 0.16, metalness: 0.1, clearcoat: 0.9 })
       );
-      knob.position.y = 0.24;
+      knob.position.y = 0.23;
       knob.castShadow = true;
       leverPivot.add(knob);
 
-      // Indicator Glass Jewel Lamp directly behind each toggle switch
+      // Ornate Brass-Rimmed Glass Indicator Jewel Lamp directly behind each toggle switch
+      const jewelBezel = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.014, 8, 16), this.brassMat);
+      jewelBezel.rotation.x = Math.PI / 2;
+      jewelBezel.position.set(0, 0.058, -0.145);
+      swGroup.add(jewelBezel);
+
       const jewelMat = new THREE.MeshStandardMaterial({
         color: 0xd99028,
         emissive: 0xffa828,
         emissiveIntensity: 0.35,
         roughness: 0.14,
       });
-      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), jewelMat);
-      jewel.position.set(0, 0.06, -0.15);
+      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 10), jewelMat);
+      jewel.position.set(0, 0.062, -0.145);
       swGroup.add(jewel);
 
       this.switches.push({
@@ -907,15 +946,22 @@ export class SpySuitcaseScene {
     const group = new THREE.Group();
     const midX = (x0 + x1) * 0.5;
 
-    // Left & Right Knurled Brass Binding Terminals + Center Cutting Clamp
+    // Left & Right Knurled Brass Binding Terminals + Precision Machined Brass Cutting Anvil Bridge!
     [x0, x1].forEach((tx) => {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.12, 12), this.brassMat);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.074, 0.11, 14), this.brassMat);
       post.position.set(tx, y + 0.04, z);
       group.add(post);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.03, 6), this.gunmetalMat);
+      cap.position.set(tx, y + 0.105, z);
+      group.add(cap);
     });
-    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.07, 0.14), this.gunmetalMat);
-    clamp.position.set(midX, y + 0.03, z);
-    group.add(clamp);
+    const clampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.088, 0.05, 12), this.brassMat);
+    clampBase.position.set(midX, y + 0.025, z);
+    group.add(clampBase);
+    const clampCollar = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.012, 8, 16), this.brassMat);
+    clampCollar.rotation.y = Math.PI / 2;
+    clampCollar.position.set(midX, y + 0.085, z);
+    group.add(clampCollar);
 
     const wireMat = new THREE.MeshStandardMaterial({
       map: wireTex,
@@ -1032,6 +1078,8 @@ export class SpySuitcaseScene {
     this.blastShieldR.position.x = 0.59;
     this.blastShieldL.visible = true;
     this.blastShieldR.visible = true;
+    this.serialPlaque.visible = true;
+    this.cutters.rotation.set(0, 0.62, 0);
 
     this.faceplate.material = this.gunmetalMat;
     this.coreLiftGroup.visible = false;
@@ -1187,13 +1235,14 @@ export class SpySuitcaseScene {
 
     // 2. Smoothly Slide Brass Wing Armor Doors open at Layer 2 (revealing ALL 3 spinning gears cleanly!)
     //    and hydraulically elevate the Glowing Vacuum Tube + Master Detonator Wire at Layer 3!
-    const targetShield = this.layerOpen >= 2 ? 1.15 : 0.0;
+    const targetShield = this.layerOpen >= 2 ? 1.18 : 0.0;
     this.shieldSlide = THREE.MathUtils.lerp(this.shieldSlide, targetShield, Math.min(1, dt * 6.5));
     this.blastShieldL.position.x = -0.59 - this.shieldSlide;
     this.blastShieldR.position.x = 0.59 + this.shieldSlide;
     const hideDoors = this.shieldSlide > 1.05;
     this.blastShieldL.visible = !hideDoors;
     this.blastShieldR.visible = !hideDoors;
+    this.serialPlaque.visible = this.layerOpen < 2;
 
     if (this.layerOpen >= 3 && this.endingMode === 'none') {
       this.coreLiftGroup.visible = true;
@@ -1206,7 +1255,7 @@ export class SpySuitcaseScene {
       g.rotation.z += dt * gearSpeed * g.userData.dir;
     });
 
-    // 4. Animate Vacuum-Tube Filament & Warning Lamps on Beat!
+    // 4. Animate Vacuum-Tube Filament & Warning Lamps on Beat (Core light stays dark under sealed Layer 1 doors -> dramatic Layer 2 ignition!)
     const beatFrac = beat - Math.floor(beat);
     const beatPulse = Math.pow(Math.max(0, 1 - beatFrac * 2.5), 2);
     const dangerPulse = mode === 'playing' && remSeconds <= 10 ? 1.0 : 0.35;
@@ -1214,7 +1263,8 @@ export class SpySuitcaseScene {
       const blink = Math.floor(beat) % 2 === i ? 1.0 : 0.25;
       m.emissiveIntensity = mode === 'playing' ? (0.35 + blink * 0.95 * dangerPulse) : (0.3 + Math.sin(time * 2.5 + i) * 0.2);
     });
-    this.coreLight.intensity = 1.1 + beatPulse * 1.1 + alarmLevel * 1.4;
+    const coreOpenFactor = this.layerOpen >= 2 ? 1.0 : 0.06;
+    this.coreLight.intensity = (1.15 + beatPulse * 1.15 + alarmLevel * 1.4) * coreOpenFactor;
     this.coreLight.color.setHex(alarmLevel > 0.35 ? 0xff2838 : 0xffaa44);
 
     // 5. Animate Bakelite Toggle Switches & Recoiling Snipped 3D Copper Wires!
@@ -1323,13 +1373,13 @@ export class SpySuitcaseScene {
         const k = (a - 0.62) / 0.53;
         const ease = k * k * (3 - 2 * k);
         this.cutters.position.lerpVectors(new THREE.Vector3(this.cuttersTarget.x, this.cuttersTarget.y + 0.14, this.cuttersTarget.z + 0.36), this.cuttersRestPos, ease);
-        this.cutters.rotation.set(-0.28 * (1 - ease), THREE.MathUtils.lerp(0.0, 0.35, ease), 0);
+        this.cutters.rotation.set(-0.28 * (1 - ease), THREE.MathUtils.lerp(0.0, 0.62, ease), 0);
         this.cutters.userData.halfL.rotation.y = 0;
         this.cutters.userData.halfR.rotation.y = 0;
       } else {
         this.cuttersAnim = 0;
         this.cutters.position.copy(this.cuttersRestPos);
-        this.cutters.rotation.set(0, 0.35, 0);
+        this.cutters.rotation.set(0, 0.62, 0);
       }
     }
 
