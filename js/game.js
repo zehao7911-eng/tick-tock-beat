@@ -10,7 +10,11 @@ const MAX_DPR = IS_MOBILE ? 1.35 : 1.75;
 const PERFECT_WINDOW = 0.22;
 const GOOD_WINDOW = 0.48;
 
+const stageEl = document.getElementById('portrait-stage');
 const canvas = document.getElementById('game-canvas');
+const fxCanvas = document.getElementById('fx-canvas');
+const fxCtx = fxCanvas.getContext('2d');
+
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: !IS_MOBILE,
@@ -22,31 +26,36 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.15, 40);
-camera.position.set(0, 5.25, 3.85);
-camera.lookAt(0, 0.35, -0.02);
+const camera = new THREE.PerspectiveCamera(46, 9 / 16, 0.15, 40);
 
 const textures = createSpyTextures(renderer);
 const suitcase = new SpySuitcaseScene(textures);
 const audio = new TickTockAudio();
-const postfx = new SpyPostFX(renderer, window.innerWidth, window.innerHeight);
+const postfx = new SpyPostFX(renderer, 390, 844);
 
 // Declare adaptive performance state BEFORE handleResize()!
 let adaptiveReduced = false;
 let frameCounter = 0;
 let fpsSamples = [];
 let currentFps = 60;
+let stageW = 390;
+let stageH = 844;
 
 function handleResize() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
+  const rect = stageEl.getBoundingClientRect();
+  stageW = Math.max(240, Math.round(rect.width));
+  stageH = Math.max(360, Math.round(rect.height));
   const dpr = Math.min(window.devicePixelRatio || 1, adaptiveReduced ? 1.0 : MAX_DPR);
+
   renderer.setPixelRatio(dpr);
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.fov = w / h < 0.72 ? 46 : 38;
+  renderer.setSize(stageW, stageH, false);
+  fxCanvas.width = stageW;
+  fxCanvas.height = stageH;
+
+  camera.aspect = stageW / stageH;
+  camera.fov = stageW / stageH < 0.56 ? 48 : 44;
   camera.updateProjectionMatrix();
-  postfx.resize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr)));
+  postfx.resize(Math.max(2, Math.floor(stageW * dpr)), Math.max(2, Math.floor(stageH * dpr)));
 }
 window.addEventListener('resize', handleResize);
 handleResize();
@@ -73,6 +82,11 @@ const layerToast = document.getElementById('layer-toast');
 const layerToastEyebrow = document.getElementById('layer-toast-eyebrow');
 const layerToastName = document.getElementById('layer-toast-name');
 
+const thumbBar = document.getElementById('thumb-bar');
+const padSwitch = document.getElementById('pad-switch');
+const padWire = document.getElementById('pad-wire');
+const padSteam = document.getElementById('pad-steam');
+
 const missionPills = Array.from(document.querySelectorAll('.mission-pill'));
 const btnStart = document.getElementById('btn-start');
 const revealOverlay = document.getElementById('reveal-overlay');
@@ -85,8 +99,21 @@ const resCombo = document.getElementById('res-combo');
 const btnReplay = document.getElementById('btn-replay');
 const btnNextMission = document.getElementById('btn-next-mission');
 
+// Golden Wire-Snip Swipe Trail State (2D overlay canvas)
+const slashPoints = [];
+function addSlashPoint(clientX, clientY) {
+  const r = stageEl.getBoundingClientRect();
+  slashPoints.push({ x: clientX - r.left, y: clientY - r.top, life: 0.24 });
+}
+function spawnDefaultSlash() {
+  const y = stageH * 0.56;
+  for (let i = 0; i < 8; i++) {
+    slashPoints.push({ x: stageW * (0.24 + i * 0.075), y: y + (i - 3.5) * 8, life: 0.24 - i * 0.01 });
+  }
+}
+
 // ---- STATE ----
-let mode = 'ready'; // 'ready' | 'playing' | 'reveal'
+let mode = 'ready';
 let missionIndex = 0;
 let currentMission = SPY_MISSIONS[0];
 let eventsState = [];
@@ -121,6 +148,7 @@ function setBodyMode(newMode) {
   document.body.classList.remove('state-ready', 'state-playing', 'state-reveal');
   document.body.classList.add(`state-${newMode}`);
   if (newMode !== 'reveal') revealOverlay.classList.add('hidden');
+  thumbBar.classList.toggle('hidden', newMode !== 'playing');
   if (newMode !== 'playing') {
     cueBanner.classList.add('hidden');
     layerToast.classList.add('hidden');
@@ -227,6 +255,7 @@ function finishDefusal() {
   judgePop.classList.add('hidden');
   layerToastTimer = 0;
   layerToast.classList.add('hidden');
+
   const total = Math.max(1, perfects + goods + misses);
   const acc = Math.round(((perfects + goods * 0.72) / total) * 100);
 
@@ -287,7 +316,6 @@ function handleTapAction() {
   if (mode !== 'playing') return;
   const cand = findCandidate(['switch', 'master']);
   if (!cand) {
-    // Tactile click feel even between beats without penalty
     audio.playSwitchFlip(false, 0);
     return;
   }
@@ -297,6 +325,7 @@ function handleTapAction() {
   if (cand.ev.type === 'master') {
     suitcase.triggerWireCut(0, true, true);
     audio.playWireSnip(true, true);
+    spawnDefaultSlash();
     addScore(1000, true);
     const estAcc = (perfects + goods * 0.72) / Math.max(1, perfects + goods + misses);
     showJudge(estAcc >= 0.5 ? 'DEFUSED AT 00:01!' : 'WIRE CUT... WAIT—', estAcc >= 0.5 ? 'pop-master' : 'pop-good');
@@ -309,8 +338,9 @@ function handleTapAction() {
   showJudge(perfect ? 'PRECISION!' : 'CLICK!', perfect ? '' : 'pop-good');
 }
 
-function handleSwipeAction() {
+function handleSwipeAction(fromKeyboard = false) {
   if (mode !== 'playing') return;
+  if (fromKeyboard) spawnDefaultSlash();
   const cand = findCandidate(['wire', 'master']);
   if (!cand) {
     audio.playWireSnip(false, false);
@@ -357,7 +387,29 @@ function releaseSteamHold(early = false) {
   }
 }
 
-// ---- POINTER & KEYBOARD INPUT (One-Thumb Mobile Perfection!) ----
+// ---- DIRECT THUMB PAD BINDINGS (Ergonomic Mobile Controls + Anywhere-Touch!) ----
+padSwitch.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  handleTapAction();
+});
+padWire.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  handleSwipeAction(true);
+});
+padSteam.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  const sc = findCandidate(['steam']);
+  if (sc) engageSteamHold(sc);
+});
+padSteam.addEventListener('pointerup', (e) => {
+  e.stopPropagation();
+  if (activeSteamEv) releaseSteamHold(true);
+});
+padSteam.addEventListener('pointercancel', () => {
+  if (activeSteamEv) releaseSteamHold(true);
+});
+
+// ---- FULL-STAGE ONE-THUMB POINTER & KEYBOARD INPUT ----
 function onPointerDown(e) {
   if (e.target.closest('button')) return;
   if (mode === 'ready') {
@@ -387,10 +439,16 @@ function onPointerDown(e) {
 }
 
 function onPointerMove(e) {
-  if (!pointerDown || pointerConsumed || mode !== 'playing') return;
-  if (Math.hypot(e.clientX - pointerStartX, e.clientY - pointerStartY) >= 22) {
-    pointerConsumed = true;
-    handleSwipeAction();
+  if (!pointerDown || mode !== 'playing') return;
+  if (!pointerConsumed) {
+    if (Math.hypot(e.clientX - pointerStartX, e.clientY - pointerStartY) >= 20) {
+      pointerConsumed = true;
+      addSlashPoint(pointerStartX, pointerStartY);
+      addSlashPoint(e.clientX, e.clientY);
+      handleSwipeAction(false);
+    }
+  } else if (!activeSteamEv) {
+    addSlashPoint(e.clientX, e.clientY);
   }
 }
 
@@ -408,7 +466,7 @@ function onPointerUp() {
   pointerConsumed = false;
 }
 
-window.addEventListener('pointerdown', onPointerDown);
+stageEl.addEventListener('pointerdown', onPointerDown);
 window.addEventListener('pointermove', onPointerMove);
 window.addEventListener('pointerup', onPointerUp);
 window.addEventListener('pointercancel', onPointerUp);
@@ -423,7 +481,7 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
     e.preventDefault();
-    handleSwipeAction();
+    handleSwipeAction(true);
   } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyF') {
     e.preventDefault();
     const sc = findCandidate(['steam']);
@@ -484,7 +542,7 @@ btnNextMission.addEventListener('click', (e) => {
   startDefusal();
 });
 
-// ---- GAMEPLAY LOGIC & LAYER TRANSITIONS ----
+// ---- GAMEPLAY LOGIC & THUMB PAD SYNC ----
 let activeNextCue = null;
 
 function updateGameplayLogic(dt) {
@@ -493,7 +551,6 @@ function updateGameplayLogic(dt) {
   const comboHeat = Math.min(1, combo / 10);
   audio.update(comboHeat);
 
-  // Trigger physical 3D Brass Armor Peel-Backs on Layer 2 & Layer 3!
   let targetLayer = 1;
   if (currentBeat >= currentMission.layer3Beat) targetLayer = 3;
   else if (currentBeat >= currentMission.layer2Beat) targetLayer = 2;
@@ -505,11 +562,11 @@ function updateGameplayLogic(dt) {
     if (currentLayer === 2) {
       hudLayerTag.textContent = 'LAYER II · CLOCKWORK CORE';
       hudLayerTag.classList.remove('danger');
-      showLayerToast('ARMOR HATCH OPEN', 'CLOCKWORK PRESSURE CORE');
+      showLayerToast('ARMOR DOORS OPEN', 'CLOCKWORK PRESSURE CORE');
     } else if (currentLayer === 3) {
       hudLayerTag.textContent = 'FINAL LAYER · MASTER CORE!';
       hudLayerTag.classList.add('danger');
-      showLayerToast('BLAST SHIELDS OPEN', 'MASTER DETONATOR CORE');
+      showLayerToast('CORE ELEVATED', 'MASTER DETONATOR WIRE');
     }
   }
 
@@ -519,7 +576,6 @@ function updateGameplayLogic(dt) {
   tempDanger = Math.max(0, tempDanger - dt * 1.15);
   dangerAmount = Math.max(remSec <= 10 ? 0.52 : 0, tempDanger);
 
-  // Complete active Steam Vent hold cleanly
   if (activeSteamEv) {
     const dur = activeSteamEv.dur || 2;
     const endBeat = activeSteamEv.beat + dur;
@@ -530,7 +586,6 @@ function updateGameplayLogic(dt) {
     }
   }
 
-  // Resolve missed events & identify next cue
   activeNextCue = null;
   for (let i = 0; i < eventsState.length; i++) {
     const ev = eventsState[i];
@@ -543,13 +598,9 @@ function updateGameplayLogic(dt) {
     const diff = ev.beat - currentBeat;
     if (diff < -GOOD_WINDOW) {
       ev.resolved = true;
-      if (ev.type === 'master') {
-        registerMiss(ev, 'WIRE MISSED!');
-      } else if (ev.type === 'steam') {
-        registerMiss(ev, 'OVERPRESSURE!');
-      } else {
-        registerMiss(ev, ev.type === 'wire' ? 'LIVE WIRE SPARK!' : 'MISSED SWITCH!');
-      }
+      if (ev.type === 'master') registerMiss(ev, 'WIRE MISSED!');
+      else if (ev.type === 'steam') registerMiss(ev, 'OVERPRESSURE!');
+      else registerMiss(ev, ev.type === 'wire' ? 'LIVE WIRE SPARK!' : 'MISSED SWITCH!');
       continue;
     }
 
@@ -558,7 +609,11 @@ function updateGameplayLogic(dt) {
     }
   }
 
-  // Update Diegetic Action Banner
+  // Highlight matching ergonomic bottom thumb pad!
+  padSwitch.classList.toggle('armed', !activeSteamEv && activeNextCue && activeNextCue.type === 'switch');
+  padWire.classList.toggle('armed', !activeSteamEv && activeNextCue && (activeNextCue.type === 'wire' || activeNextCue.type === 'master'));
+  padSteam.classList.toggle('armed-steam', Boolean(activeSteamEv || (activeNextCue && activeNextCue.type === 'steam')));
+
   if (activeSteamEv) {
     cueBanner.className = 'type-steam';
     cueIcon.textContent = '◆';
@@ -596,10 +651,36 @@ function updateGameplayLogic(dt) {
   }
 }
 
-// ---- MAIN RENDER & MACRO CAMERA CHOREOGRAPHY ----
-const camTargetPos = new THREE.Vector3(0, 5.25, 3.85);
-const camTargetLook = new THREE.Vector3(0, 0.35, -0.02);
-const camCurrentLook = new THREE.Vector3(0, 0.35, -0.02);
+// Render sleek golden metallic swipe trail on 2D overlay canvas
+function renderSlashFX(dt) {
+  fxCtx.clearRect(0, 0, stageW, stageH);
+  for (let i = slashPoints.length - 1; i >= 0; i--) {
+    slashPoints[i].life -= dt;
+    if (slashPoints[i].life <= 0) slashPoints.splice(i, 1);
+  }
+  if (slashPoints.length >= 2) {
+    fxCtx.save();
+    fxCtx.lineCap = 'round';
+    fxCtx.lineJoin = 'round';
+    for (let i = 1; i < slashPoints.length; i++) {
+      const a = slashPoints[i - 1];
+      const b = slashPoints[i];
+      const alpha = Math.min(1, b.life / 0.22);
+      fxCtx.strokeStyle = `rgba(255, 232, 152, ${alpha * 0.9})`;
+      fxCtx.lineWidth = 3 + alpha * 6;
+      fxCtx.beginPath();
+      fxCtx.moveTo(a.x, a.y);
+      fxCtx.lineTo(b.x, b.y);
+      fxCtx.stroke();
+    }
+    fxCtx.restore();
+  }
+}
+
+// ---- MAIN RENDER & STRICT MOBILE PORTRAIT CAMERA ----
+const camTargetPos = new THREE.Vector3(0, 7.6, 5.2);
+const camTargetLook = new THREE.Vector3(0, 0.34, 0.16);
+const camCurrentLook = new THREE.Vector3(0, 0.34, 0.16);
 let lastTime = performance.now();
 
 function animate(now) {
@@ -642,30 +723,28 @@ function animate(now) {
   const remSec = audio.getRemainingSeconds();
   suitcase.update(dt, time, currentBeat, mode, activeNextCue, dangerAmount, remSec);
 
-  // Intimate Macro Spy Desk Camera — Pull back cleanly on narrow mobile portrait so 100% of briefcase + lamp + all 4 switches + valve wheel fit uncropped!
-  const isPortrait = camera.aspect < 0.72;
-  const distScale = isPortrait ? 1.44 : 1.0;
+  // Calibrated cleanly for the 9:16 portrait stage (leaves crisp breathing room above bottom thumb bar & below top HUD!)
+  const narrowBoost = camera.aspect < 0.52 ? 1.04 : 0.96;
 
   if (mode === 'ready') {
-    const sway = Math.sin(time * 0.55) * 0.24;
-    camTargetPos.set(sway, (5.25 + Math.sin(time * 0.9) * 0.06) * distScale, 3.65 * distScale);
-    camTargetLook.set(0, 0.34, 0.08);
+    const sway = Math.sin(time * 0.55) * 0.22;
+    camTargetPos.set(sway, 7.65 * narrowBoost, 5.25 * narrowBoost);
+    camTargetLook.set(0, 0.30, 0.22);
   } else if (mode === 'playing') {
     const beatPulse = Math.pow(Math.max(0, 1 - (currentBeat - Math.floor(currentBeat)) * 2.5), 2);
     const sx = suitcase.shake > 0 ? (Math.random() - 0.5) * suitcase.shake : 0;
     const sy = suitcase.shake > 0 ? (Math.random() - 0.5) * suitcase.shake : 0;
-    const layerZoom = currentLayer === 3 ? 0.24 : 0;
+    const layerZoom = currentLayer === 3 ? 0.32 : 0;
     camTargetPos.set(
       sx,
-      (5.15 - layerZoom * 0.55 - beatPulse * 0.05) * distScale + sy,
-      (3.52 - layerZoom * 0.4) * distScale
+      (7.55 - layerZoom * 0.65 - beatPulse * 0.06) * narrowBoost + sy,
+      (5.15 - layerZoom * 0.45) * narrowBoost
     );
-    camTargetLook.set(0, 0.38, 0.04);
+    camTargetLook.set(0, 0.34, 0.24);
   } else {
-    // Ending Showcase: Elevated angle frames BOTH emerald-gold frozen 00:01 Flip-Clock AND Golden Trophy + "00:01" Flag cleanly unobstructed!
-    const orbit = Math.sin(time * 0.55) * 0.34;
-    camTargetPos.set(orbit, 6.25 * (isPortrait ? 1.15 : 0.92), 4.25 * (isPortrait ? 1.18 : 0.95));
-    camTargetLook.set(0, 0.44, -0.18);
+    const orbit = Math.sin(time * 0.55) * 0.32;
+    camTargetPos.set(orbit, 7.15 * narrowBoost, 4.95 * narrowBoost);
+    camTargetLook.set(0, 0.44, -0.05);
   }
 
   camera.position.lerp(camTargetPos, Math.min(1, dt * (mode === 'playing' ? 8.5 : 4.5)));
@@ -678,6 +757,7 @@ function animate(now) {
   }
 
   postfx.render(suitcase.scene, camera, dangerAmount, flashAmount, adaptiveReduced);
+  renderSlashFX(dt);
 }
 
 window.__TICK_TOCK__ = {
