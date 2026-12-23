@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0a0d" />
+  <title>TICK TOCK BEAT — 3D Vintage Spy Bomb Defusal</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="state-ready">
+  <canvas id="game-canvas" aria-label="Tick Tock Beat 3D Canvas"></canvas>
+
+  <div id="ui-layer">
+    <!-- Top Bar -->
+    <header id="top-bar">
+      <div id="hud-left">
+        <div class="score-block">
+          <span class="score-label">SCORE</span>
+          <span id="hud-score">0</span>
+        </div>
+        <div id="hud-streak" class="streak-pill hidden">
+          <span id="streak-count">0</span>
+          <span class="streak-tag">STREAK</span>
+          <span id="streak-mult" class="mult-badge">x1</span>
+        </div>
+      </div>
+
+      <div id="hud-progress-wrap">
+        <div id="hud-layer-tag">LAYER I · CIRCUIT BOARD</div>
+        <div class="progress-rail">
+          <div id="hud-progress-fill"></div>
+        </div>
+      </div>
+
+      <button id="btn-sound" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Diegetic Action & Beat-Gauge Cue Banner -->
+    <div id="cue-banner" class="hidden">
+      <div id="cue-icon">●</div>
+      <div class="cue-texts">
+        <div id="cue-title">TAP · FLIP SWITCH</div>
+        <div id="cue-sub">Match the brass ring</div>
+      </div>
+      <div id="beat-gauge-wrap">
+        <div id="beat-gauge-fill"></div>
+        <div id="beat-gauge-mark"></div>
+      </div>
+    </div>
+
+    <!-- Crisp High-Contrast Feedback Callout -->
+    <div id="judge-pop" class="hidden">PRECISION!</div>
+
+    <!-- Layer Unlock Toast -->
+    <div id="layer-toast" class="hidden">
+      <div id="layer-toast-eyebrow">HATCH UNLOCKED</div>
+      <div id="layer-toast-name">CLOCKWORK CORE</div>
+    </div>
+
+    <!-- Open-and-Play 1960s Spy Briefing Overlay -->
+    <section id="ready-overlay">
+      <div class="spy-header">
+        <div class="spy-eyebrow">CLASSIFIED · CASE FILE 007</div>
+        <h1 class="spy-title">TICK TOCK BEAT</h1>
+        <p class="spy-tagline">Flip switches · Cut live wires · Vent steam on beat</p>
+      </div>
+
+      <div class="ready-bottom">
+        <div id="mission-pills" role="tablist" aria-label="Select Spy Mission">
+          <button type="button" class="mission-pill active" data-mission="0">
+            <span class="mp-name">PARIS</span>
+            <span class="mp-bpm">108 BPM</span>
+          </button>
+          <button type="button" class="mission-pill" data-mission="1">
+            <span class="mp-name">VIENNA</span>
+            <span class="mp-bpm">118 BPM</span>
+          </button>
+          <button type="button" class="mission-pill" data-mission="2">
+            <span class="mp-name">MONTE</span>
+            <span class="mp-bpm">128 BPM</span>
+          </button>
+        </div>
+
+        <button id="btn-start" type="button" class="cta-brass">
+          <span class="cta-dot">●</span>
+          <span>TAP ANYWHERE TO DEFUSE</span>
+          <span class="cta-dot">●</span>
+        </button>
+
+        <div class="mini-legend">
+          <span><b>TAP</b> Switch</span>
+          <span class="sep">·</span>
+          <span><b>SWIPE</b> Cut Wire</span>
+          <span class="sep">·</span>
+          <span><b>HOLD</b> Steam</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shareable Ending Dossier Card (anchored low to showcase 3D Trophy or "BANG!" Springs!) -->
+    <section id="reveal-overlay" class="hidden">
+      <div class="result-card">
+        <div class="result-top">
+          <div id="res-rank-badge" class="rank-seal">S</div>
+          <div class="result-headlines">
+            <div id="res-verdict" class="res-verdict">AGENT 007</div>
+            <div id="res-quip" class="res-quip">Stopped dead at 00:01. Shaken, not stirred.</div>
+          </div>
+        </div>
+
+        <div class="result-stats">
+          <div class="stat-cell">
+            <span class="stat-k">SCORE</span>
+            <span id="res-score" class="stat-v">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">PRECISION</span>
+            <span id="res-acc" class="stat-v">100%</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">MAX STREAK</span>
+            <span id="res-combo" class="stat-v">0</span>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-replay" type="button" class="cta-brass">DEFUSE AGAIN</button>
+          <button id="btn-next-mission" type="button" class="cta-outline">NEXT CASE</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>
