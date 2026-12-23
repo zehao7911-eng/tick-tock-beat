@@ -472,6 +472,32 @@ function createSpyDeskEnvMap(renderer) {
   return rt.texture;
 }
 
+function createBrassPlateTexture(line1, line2) {
+  const c = makeCanvas(512, 160);
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 512, 160);
+  g.addColorStop(0, '#e3be68');
+  g.addColorStop(0.5, '#c1923a');
+  g.addColorStop(1, '#e8c97a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 160);
+  ctx.strokeStyle = '#3d280b';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(12, 12, 488, 136);
+  ctx.strokeStyle = 'rgba(255,244,205,0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(20, 20, 472, 120);
+  ctx.fillStyle = '#1d1306';
+  ctx.font = 'bold 46px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(line1, 256, 78);
+  ctx.font = 'bold 24px system-ui, sans-serif';
+  ctx.fillText(line2, 256, 122);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createSpyTextures(renderer) {
   const metals = createMetalTextures();
   return {
@@ -490,6 +516,7 @@ export function createSpyTextures(renderer) {
     gaugeDial: createPressureGaugeTexture(),
     clockDisplay: createLiveClockDisplay(),
     dossier: createDossierTexture(),
+    serialPlate: createBrassPlateTexture('MK-IV · 1964', 'CAUTION · HIGH PRESSURE'),
     flagDefused: createFlagTexture('00:01', '#7d1020', '#fae19c', '#e5c16a'),
     flagBang: createFlagTexture('BANG!', '#f6eedc', '#b81826', '#261d18'),
     spark: createSparkTexture(),
